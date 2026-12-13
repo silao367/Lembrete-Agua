@@ -11,8 +11,8 @@ CRON_SECRET = os.environ.get("CRON_SECRET", "")
 REDIS_URL = os.environ.get("UPSTASH_REDIS_REST_URL") or os.environ.get("KV_REST_API_URL")
 REDIS_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN") or os.environ.get("KV_REST_API_TOKEN")
 
-INTERVALOS = {30, 60, 120, 180}   # minutos (múltiplos de 30, pois o cron roda a cada 30 min)
-TOLERANCIA = 300                  # segundos de folga para atrasos do cron
+INTERVALOS = {5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180}  # minutos (múltiplos de 5; o cron roda a cada 5 min)
+TOLERANCIA = 90                   # segundos de folga para atrasos do cron
 
 MENSAGENS = [
     "💧 Hora de beber água!",
