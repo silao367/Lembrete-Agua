@@ -56,12 +56,10 @@ def enviar(sub, titulo, corpo):
         return False, False
 
 
-@app.route("/api/vapid")
 def vapid():
     return jsonify(publicKey=VAPID_PUBLIC)
 
 
-@app.route("/api/subscribe", methods=["POST"])
 def subscribe():
     d = request.get_json(silent=True) or {}
     sub = d.get("subscription") or {}
@@ -83,7 +81,6 @@ def subscribe():
     return jsonify(ok=True)
 
 
-@app.route("/api/unsubscribe", methods=["POST"])
 def unsubscribe():
     endpoint = (request.get_json(silent=True) or {}).get("endpoint")
     if endpoint:
@@ -91,7 +88,6 @@ def unsubscribe():
     return jsonify(ok=True)
 
 
-@app.route("/api/test", methods=["POST"])
 def teste():
     endpoint = (request.get_json(silent=True) or {}).get("endpoint")
     raw = redis("HGET", "subs", sub_id(endpoint)) if endpoint else None
@@ -102,7 +98,6 @@ def teste():
     return jsonify(ok=ok)
 
 
-@app.route("/api/cron")
 def cron():
     auth = request.headers.get("Authorization", "")
     chave = request.args.get("secret", "")
@@ -126,3 +121,23 @@ def cron():
             redis("HDEL", "subs", sid)
             removidos += 1
     return jsonify(enviados=enviados, removidos=removidos, total=len(flat) // 2)
+
+
+HANDLERS = {
+    "vapid": vapid,
+    "subscribe": subscribe,
+    "unsubscribe": unsubscribe,
+    "test": teste,
+    "cron": cron,
+}
+
+
+@app.route("/", defaults={"path": ""}, methods=["GET", "POST"])
+@app.route("/<path:path>", methods=["GET", "POST"])
+def roteador(path):
+    # a Vercel manda a ação em ?a=... (via rewrite); se não vier, usa o fim do caminho
+    acao = request.args.get("a") or path.rstrip("/").split("/")[-1]
+    fn = HANDLERS.get(acao)
+    if not fn:
+        return jsonify(erro="rota não encontrada", caminho=request.path, acao=acao), 404
+    return fn()
